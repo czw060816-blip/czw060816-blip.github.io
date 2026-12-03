@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>今天吃啥 · 西亚斯食堂随机干饭机</title>
+<style>
+  :root{
+    --orange:#ff6b2c;--orange-deep:#e2430f;--ink:#2f221c;--ink-soft:#8b7a70;--line:#f0e2d6;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(120% 80% at 50% -10%, #ffd8b8 0%, rgba(255,216,184,0) 60%),
+      linear-gradient(180deg,#fff8f0 0%,#fdeee2 100%);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);display:flex;justify-content:center;padding:26px 18px 40px;
+  }
+  .wrap{width:100%;max-width:430px;display:flex;flex-direction:column;gap:16px}
+  .head{text-align:center}
+  .head h1{
+    font-size:26px;letter-spacing:2px;font-weight:800;
+    background:linear-gradient(120deg,#ff8a3d,#e2430f);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .head p{margin-top:6px;font-size:13px;color:var(--ink-soft);letter-spacing:1px}
+
+  .stage{
+    position:relative;background:#fff;border-radius:24px;padding:30px 22px 26px;
+    box-shadow:0 18px 40px -18px rgba(226,67,15,.45),0 2px 0 #fff inset;
+    border:1px solid #ffe7d6;text-align:center;overflow:hidden;min-height:196px;
+    display:flex;flex-direction:column;justify-content:center;gap:10px;
+  }
+  .stage::before{
+    content:"";position:absolute;inset:-40% -20% auto -20%;height:70%;
+    background:radial-gradient(50% 60% at 50% 0%,rgba(255,181,120,.35),transparent 70%);
+    pointer-events:none;
+  }
+  .where{font-size:12px;color:#b09a8b;letter-spacing:1px;min-height:17px}
+  .dish{font-size:31px;font-weight:800;line-height:1.35;letter-spacing:1px;word-break:break-all}
+  .dish.sm{font-size:23px}
+  .dish.pop{animation:pop .42s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{0%{transform:scale(.86)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+  .dish.idle{color:#c2b2a6;font-weight:600;font-size:21px;line-height:1.5}
+  .tag{
+    align-self:center;display:inline-block;font-size:12px;padding:5px 12px;border-radius:999px;
+    background:#fff1e6;color:var(--orange-deep);letter-spacing:1px;border:1px solid #ffdcc2;
+    opacity:0;transition:opacity .2s;
+  }
+  .tag.on{opacity:1}
+
+  .roll{
+    width:100%;padding:19px;border:none;border-radius:18px;
+    background:linear-gradient(135deg,#ff8b45,#e84512);
+    color:#fff;font-size:19px;font-weight:800;letter-spacing:4px;
+    box-shadow:0 12px 26px -10px rgba(226,67,15,.75),0 1px 0 rgba(255,255,255,.4) inset;
+    cursor:pointer;transition:transform .1s,filter .2s;
+  }
+  .roll:active{transform:scale(.97) translateY(1px)}
+  .roll:disabled{filter:grayscale(.25) brightness(.95);cursor:default}
+
+  .section{background:#fff;border:1px solid var(--line);border-radius:18px;padding:15px 16px}
+  .section-title{
+    font-size:13px;color:var(--ink-soft);letter-spacing:1px;
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .section-title .count{color:var(--orange-deep);font-weight:700}
+  .section-title .left{display:flex;align-items:center;gap:6px}
+  .arrow{font-size:11px;color:#bbaa9e;transition:transform .2s}
+  .open .arrow{transform:rotate(180deg)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:11px}
+  .chip{
+    border:1px solid #ecd9c9;background:#fffaf5;color:#7d6a5e;
+    font-size:13.5px;padding:9px 14px;border-radius:999px;cursor:pointer;
+    transition:all .18s;font-weight:600;
+  }
+  .chip:active{transform:scale(.95)}
+  .chip.on{
+    background:linear-gradient(135deg,#ff8b45,#e84512);border-color:transparent;color:#fff;
+    box-shadow:0 8px 18px -10px rgba(226,67,15,.9);
+  }
+
+  .optrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .optrow .txt{font-size:14px;font-weight:600}
+  .optrow .desc{font-size:12px;color:var(--ink-soft);margin-top:3px}
+  .switch{
+    width:52px;height:30px;border-radius:999px;background:#eee2d8;position:relative;
+    flex:0 0 auto;cursor:pointer;transition:background .2s;
+  }
+  .switch.on{background:linear-gradient(135deg,#ff8b45,#e84512)}
+  .switch::after{
+    content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;
+    background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform .2s;
+  }
+  .switch.on::after{transform:translateX(22px)}
+
+  .sfilter{margin-top:12px;display:none}
+  .open .sfilter{display:block}
+  .searchbox{
+    display:flex;align-items:center;gap:8px;background:#fffaf5;
+    border:1px solid #ecd9c9;border-radius:12px;padding:10px 12px;
+  }
+  .searchbox input{
+    flex:1;border:none;outline:none;background:transparent;
+    font-size:14px;color:var(--ink);font-family:inherit;
+  }
+  .searchbox input::placeholder{color:#c0aea1}
+  .searchbox .clearq{
+    border:none;background:#f2e6dc;color:#8b7566;border-radius:50%;
+    width:20px;height:20px;font-size:13px;line-height:1;cursor:pointer;display:none;
+  }
+  .bulk{display:flex;gap:8px;margin-top:10px}
+  .bulk button{
+    flex:1;border:1px solid #ecd9c9;background:#fffaf5;color:#7d6a5e;
+    font-size:12.5px;font-weight:600;padding:8px;border-radius:10px;cursor:pointer;font-family:inherit;
+  }
+  .bulk button:active{transform:scale(.97)}
+
+  .shoplist{margin-top:11px;max-height:260px;overflow-y:auto;border-radius:12px;background:#fffdfa}
+  .shoplist::-webkit-scrollbar{width:6px}
+  .shoplist::-webkit-scrollbar-thumb{background:#f0dccb;border-radius:6px}
+  .row{display:flex;align-items:center;gap:11px;padding:11px 12px;border-bottom:1px solid #f8efe7}
+  .row:last-child{border-bottom:none}
+  .row .box{
+    width:20px;height:20px;border-radius:6px;border:1.5px solid #e2cbc0;
+    flex:0 0 auto;position:relative;transition:all .15s;
+  }
+  .row.on .box{background:linear-gradient(135deg,#ff8b45,#e84512);border-color:transparent}
+  .row.on .box::after{
+    content:"";position:absolute;left:6px;top:2px;width:6px;height:11px;
+    border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(40deg);
+  }
+  .row .nm{flex:1;font-size:14px;font-weight:600;color:#4a3a31}
+  .row.off .nm{color:#c3b2a6;text-decoration:line-through}
+  .row .cat{font-size:11px;color:#a89182;background:#faf1e9;padding:3px 8px;border-radius:8px;white-space:nowrap}
+  .nohit{padding:18px;text-align:center;font-size:13px;color:#c2b2a6}
+
+  .record{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+  .empty{font-size:13px;color:#c2b2a6}
+  .rec{font-size:12.5px;padding:6px 11px;border-radius:10px;background:#fdf3ea;color:#8a6f5e;border:1px solid #f5e4d5}
+  .reset{background:none;border:none;color:var(--orange-deep);font-size:12.5px;font-weight:700;cursor:pointer;padding:4px}
+  .hint{text-align:center;font-size:12px;color:#b9a597;letter-spacing:.5px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>今 天 吃 啥</h1>
+    <p>西亚斯食堂 · 随机干饭机</p>
+  </div>
+
+  <div class="stage">
+    <div class="where" id="where"></div>
+    <div class="dish idle" id="dish">选好餐厅，按下面按钮开抽</div>
+    <div class="tag" id="tag">—</div>
+  </div>
+
+  <button class="roll" id="btn">抽 一 下</button>
+
+  <div class="section">
+    <div class="section-title"><span>去哪个餐厅</span><span class="count" id="poolCount">—</span></div>
+    <div class="chips" id="rests"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span>再限制一下口味（可选）</span></div>
+    <div class="chips" id="filters"></div>
+  </div>
+
+  <div class="section" id="shopSection">
+    <div class="section-title open" id="shopHead" style="cursor:pointer">
+      <span class="left"><span>指定档口</span><span class="arrow">▼</span></span>
+      <span class="count" id="shopCount">—</span>
+    </div>
+    <div class="sfilter">
+      <div class="searchbox">
+        <input id="q" type="text" placeholder="搜档口名或菜名，比如「面」「鸡」">
+        <button class="clearq" id="clearq">×</button>
+      </div>
+      <div class="bulk">
+        <button id="allOn">全部参与</button>
+        <button id="allOff">全部排除</button>
+      </div>
+      <div class="shoplist" id="shoplist"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="optrow">
+      <div>
+        <div class="txt">不重复模式</div>
+        <div class="desc">抽过的先排除，抽完提示重置</div>
+      </div>
+      <div class="switch" id="switch"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">
+      <span>已经抽到过</span>
+      <button class="reset" id="reset">清空</button>
+    </div>
+    <div class="record" id="record"><span class="empty">还没有记录</span></div>
+  </div>
+
+  <div class="hint">档口归属照着你发的美食展示页录入，故事餐厅即智慧餐厅。</div>
+</div>
+
+<script>
+/* ================= 档口数据：名称 / 口味 / 餐厅 ================= */
+var RESTS = ["全部","第五餐厅","城堡餐厅","西班牙餐厅","CUBA餐厅","空间餐厅","故事餐厅","丹麦餐厅","第七餐厅"];
+
+var DISHES = [
+  /* —— 第五餐厅 —— */
+  {n:"朗朗上口老碗面",c:"面食",r:"第五餐厅"},
+  {n:"牛壹回牛肉饭",c:"米饭",r:"第五餐厅"},
+  {n:"彪哥小面",c:"面食",r:"第五餐厅"},
+  {n:"川渝美食",c:"小炒",r:"第五餐厅"},
+  {n:"耿记面馆",c:"面食",r:"第五餐厅"},
+  {n:"封璟川黄焖鸡",c:"米饭",r:"第五餐厅"},
+  {n:"港式烧腊（第五）",c:"米饭",r:"第五餐厅"},
+  {n:"滋味泡泡鸡",c:"小炒",r:"第五餐厅"},
+  {n:"大碗肉酱面",c:"面食",r:"第五餐厅"},
+  {n:"谷粮湾鸭腿饭",c:"米饭",r:"第五餐厅"},
+  {n:"爆炒妈妈菜",c:"小炒",r:"第五餐厅"},
+  {n:"湖南牛肉面",c:"面食",r:"第五餐厅"},
+  {n:"豆逗豆浆烙馍卷菜",c:"早餐",r:"第五餐厅"},
+  {n:"烤鸭拌饭",c:"米饭",r:"第五餐厅"},
+  {n:"湘西小炒",c:"小炒",r:"第五餐厅"},
+  {n:"美乐福麻辣烫",c:"麻辣",r:"第五餐厅"},
+  {n:"觅小柳麻辣拌",c:"麻辣",r:"第五餐厅"},
+  {n:"牛肉丸汤粉",c:"面食",r:"第五餐厅"},
+  {n:"三合一油泼面",c:"面食",r:"第五餐厅"},
+  {n:"申记扁粉菜",c:"早餐",r:"第五餐厅"},
+  {n:"十三幺爆炒浇头面",c:"面食",r:"第五餐厅"},
+  {n:"石头记花甲粉",c:"面食",r:"第五餐厅"},
+  {n:"锡纸炒鸡",c:"小炒",r:"第五餐厅"},
+  {n:"鲜拌鸡腿饭",c:"米饭",r:"第五餐厅"},
+  {n:"食全食美自选餐",c:"米饭",r:"第五餐厅"},
+
+  /* —— 城堡餐厅 —— */
+  {n:"逍遥烫麻辣烫",c:"麻辣",r:"城堡餐厅"},
+  {n:"咸肉菜饭口水鸡",c:"米饭",r:"城堡餐厅"},
+  {n:"百香果米线",c:"面食",r:"城堡餐厅"},
+  {n:"大致老式烩面",c:"面食",r:"城堡餐厅"},
+  {n:"咖喱蛋包饭",c:"米饭",r:"城堡餐厅"},
+  {n:"良田私房面",c:"面食",r:"城堡餐厅"},
+  {n:"骨汤螺蛳粉",c:"面食",r:"城堡餐厅"},
+  {n:"禾谷鲜包",c:"早餐",r:"城堡餐厅"},
+  {n:"湖南小炒",c:"小炒",r:"城堡餐厅"},
+  {n:"烤鸭饭",c:"米饭",r:"城堡餐厅"},
+  {n:"喵酸奶",c:"饮品",r:"城堡餐厅"},
+  {n:"自选餐",c:"米饭",r:"城堡餐厅"},
+  {n:"云吞面",c:"面食",r:"城堡餐厅"},
+  {n:"团团爱寿司",c:"小吃",r:"城堡餐厅"},
+  {n:"水果捞",c:"饮品",r:"城堡餐厅"},
+  {n:"干拌冒菜",c:"麻辣",r:"城堡餐厅"},
+  {n:"老街鲜炒鸡",c:"小炒",r:"城堡餐厅"},
+  {n:"萌锅酥肉土豆粉",c:"面食",r:"城堡餐厅"},
+  {n:"现炒下饭菜",c:"小炒",r:"城堡餐厅"},
+  {n:"油泼面",c:"面食",r:"城堡餐厅"},
+
+  /* —— 西班牙餐厅 —— */
+  {n:"小蛮螺螺蛳粉",c:"面食",r:"西班牙餐厅"},
+  {n:"贝贝小火锅",c:"麻辣",r:"西班牙餐厅"},
+  {n:"茶香鸡",c:"米饭",r:"西班牙餐厅"},
+  {n:"襄阳牛杂面",c:"面食",r:"西班牙餐厅"},
+  {n:"港式烧腊（西班牙）",c:"米饭",r:"西班牙餐厅"},
+  {n:"宁家面馆",c:"面食",r:"西班牙餐厅"},
+  {n:"勾魂拌面",c:"面食",r:"西班牙餐厅"},
+  {n:"高汤扁粉菜",c:"早餐",r:"西班牙餐厅"},
+  {n:"火锅粉面",c:"麻辣",r:"西班牙餐厅"},
+  {n:"川奇麻辣香锅",c:"麻辣",r:"西班牙餐厅"},
+  {n:"炒饭先生",c:"米饭",r:"西班牙餐厅"},
+  {n:"葛李记大馅水饺",c:"面食",r:"西班牙餐厅"},
+  {n:"刘帅麻辣烫",c:"麻辣",r:"西班牙餐厅"},
+  {n:"天之福私房菜",c:"小炒",r:"西班牙餐厅"},
+  {n:"炸鸡皇后",c:"小吃",r:"西班牙餐厅"},
+  {n:"农家小炒",c:"小炒",r:"西班牙餐厅"},
+  {n:"小碗菜",c:"米饭",r:"西班牙餐厅"},
+
+  /* —— CUBA餐厅 —— */
+  {n:"油饼母鸡汤",c:"早餐",r:"CUBA餐厅"},
+  {n:"椒尚煌麻辣香锅",c:"麻辣",r:"CUBA餐厅"},
+  {n:"隆江猪脚饭",c:"米饭",r:"CUBA餐厅"},
+  {n:"麻香鸡米饭",c:"米饭",r:"CUBA餐厅"},
+  {n:"辣椒炒肉",c:"小炒",r:"CUBA餐厅"},
+  {n:"口水鸡",c:"小炒",r:"CUBA餐厅"},
+  {n:"鲜鸡腿拌饭",c:"米饭",r:"CUBA餐厅"},
+  {n:"浇头焖面",c:"面食",r:"CUBA餐厅"},
+  {n:"开胃酸菜鱼",c:"小炒",r:"CUBA餐厅"},
+  {n:"昆吉双拼拌饭",c:"米饭",r:"CUBA餐厅"},
+  {n:"绿色洁雅快餐",c:"米饭",r:"CUBA餐厅"},
+  {n:"瓦罐卤肉饭",c:"米饭",r:"CUBA餐厅"},
+  {n:"味世家手工水饺",c:"面食",r:"CUBA餐厅"},
+  {n:"黏糊麻辣拌",c:"麻辣",r:"CUBA餐厅"},
+  {n:"辣子炒鸡",c:"小炒",r:"CUBA餐厅"},
+
+  /* —— 空间餐厅 —— */
+  {n:"现炒盖浇饭",c:"米饭",r:"空间餐厅"},
+  {n:"田园茄汁面",c:"面食",r:"空间餐厅"},
+  {n:"逍遥镇胡辣汤",c:"早餐",r:"空间餐厅"},
+  {n:"掉渣饼",c:"小吃",r:"空间餐厅"},
+  {n:"执味堂黄焖鸡",c:"米饭",r:"空间餐厅"},
+  {n:"胖大厨套餐",c:"米饭",r:"空间餐厅"},
+  {n:"刘婉婉炸鸡",c:"小吃",r:"空间餐厅"},
+  {n:"香酥鸡柳卷饼",c:"小吃",r:"空间餐厅"},
+  {n:"执味堂金汤酸菜鱼",c:"小炒",r:"空间餐厅"},
+
+  /* —— 故事餐厅（智慧餐厅） —— */
+  {n:"智慧餐厅自选快餐",c:"米饭",r:"故事餐厅"},
+  {n:"金汤酸菜鱼",c:"小炒",r:"故事餐厅"},
+  {n:"大块牛腩浇头面",c:"面食",r:"故事餐厅"},
+  {n:"鲜切牛吊龙米粉",c:"面食",r:"故事餐厅"},
+  {n:"烧鸭饭",c:"米饭",r:"故事餐厅"},
+  {n:"酱肉包",c:"早餐",r:"故事餐厅"},
+  {n:"青海牛肉拉面",c:"面食",r:"故事餐厅"},
+
+  /* —— 丹麦餐厅 —— */
+  {n:"东北烤冷面",c:"小吃",r:"丹麦餐厅"},
+  {n:"段师傅小炒盖浇饭",c:"米饭",r:"丹麦餐厅"},
+  {n:"老何和他的小伙伴儿",c:"小吃",r:"丹麦餐厅"},
+  {n:"欧阳丰麻辣烫",c:"麻辣",r:"丹麦餐厅"},
+  {n:"千里香手工水饺馄饨",c:"面食",r:"丹麦餐厅"},
+  {n:"有家面馆",c:"面食",r:"丹麦餐厅"},
+  {n:"潢季玉米汁",c:"饮品",r:"丹麦餐厅"},
+  {n:"慕优卡酸奶",c:"饮品",r:"丹麦餐厅"},
+  {n:"赛饼王酱香饼",c:"小吃",r:"丹麦餐厅"},
+  {n:"营养粥早餐",c:"早餐",r:"丹麦餐厅"},
+
+  /* —— 第七餐厅 —— */
+  {n:"化府小碗菜",c:"米饭",r:"第七餐厅"},
+  {n:"大馅水饺",c:"面食",r:"第七餐厅"},
+  {n:"一碗面",c:"面食",r:"第七餐厅"},
+  {n:"精美水果捞",c:"饮品",r:"第七餐厅"}
+];
+
+/* ================= 状态 ================= */
+var state = { rest:"全部", filter:"全部", norepeat:false, picked:[], excluded:[], q:"" };
+
+var dishesEl = document.getElementById('dish');
+var whereEl = document.getElementById('where');
+var tagEl = document.getElementById('tag');
+var btn = document.getElementById('btn');
+var restsEl = document.getElementById('rests');
+var filtersEl = document.getElementById('filters');
+var switchEl = document.getElementById('switch');
+var recordEl = document.getElementById('record');
+var resetEl = document.getElementById('reset');
+var poolCountEl = document.getElementById('poolCount');
+var shopCountEl = document.getElementById('shopCount');
+var shopSection = document.getElementById('shopSection');
+var shopHead = document.getElementById('shopHead');
+var shopListEl = document.getElementById('shoplist');
+var qEl = document.getElementById('q');
+var clearqEl = document.getElementById('clearq');
+var allOnEl = document.getElementById('allOn');
+var allOffEl = document.getElementById('allOff');
+var rolling = false;
+
+var FILTERS = ["全部","面食","米饭","麻辣","小炒","早餐","小吃","饮品"];
+
+/* ================= 池子 ================= */
+function getPool(){
+  return DISHES.filter(function(d){
+    if(state.rest !== "全部" && d.r !== state.rest) return false;
+    if(state.filter !== "全部" && d.c !== state.filter) return false;
+    if(state.excluded.indexOf(d.n) !== -1) return false;
+    if(state.norepeat && state.picked.indexOf(d.n) !== -1) return false;
+    return true;
+  });
+}
+function refreshCount(){
+  var pool = getPool();
+  var where = state.rest === "全部" ? "全部餐厅" : state.rest;
+  poolCountEl.textContent = pool.length + " 家可选";
+  whereEl.textContent = where + (state.filter !== "全部" ? " · " + state.filter : "");
+  shopCountEl.textContent = (DISHES.length - state.excluded.length) + "/" + DISHES.length;
+}
+
+/* ================= 餐厅 chip ================= */
+RESTS.forEach(function(r){
+  var b = document.createElement('button');
+  b.className = 'chip' + (r === state.rest ? ' on' : '');
+  b.textContent = r;
+  b.onclick = function(){
+    if(rolling) return;
+    state.rest = r;
+    Array.prototype.forEach.call(restsEl.children, function(c){ c.classList.remove('on'); });
+    b.classList.add('on');
+    refreshCount(); renderShops();
+  };
+  restsEl.appendChild(b);
+});
+
+/* ================= 口味 chip ================= */
+FILTERS.forEach(function(f){
+  var b = document.createElement('button');
+  b.className = 'chip' + (f === state.filter ? ' on' : '');
+  b.textContent = f === "全部" ? "不限口味" : f;
+  b.onclick = function(){
+    if(rolling) return;
+    state.filter = f;
+    Array.prototype.forEach.call(filtersEl.children, function(c){ c.classList.remove('on'); });
+    b.classList.add('on');
+    refreshCount();
+  };
+  filtersEl.appendChild(b);
+});
+
+/* ================= 不重复 ================= */
+switchEl.onclick = function(){
+  if(rolling) return;
+  state.norepeat = !state.norepeat;
+  switchEl.classList.toggle('on', state.norepeat);
+  refreshCount();
+};
+
+/* ================= 档口列表 ================= */
+function renderShops(){
+  var list = DISHES.filter(function(d){
+    if(state.rest !== "全部" && d.r !== state.rest) return false;
+    if(!state.q) return true;
+    return d.n.indexOf(state.q) !== -1 || d.c.indexOf(state.q) !== -1 || d.r.indexOf(state.q) !== -1;
+  });
+  shopListEl.innerHTML = '';
+  if(!list.length){
+    var e = document.createElement('div');
+    e.className = 'nohit';
+    e.textContent = state.q ? '没搜到，换个词试试' : '这家餐厅暂时没有档口数据';
+    shopListEl.appendChild(e);
+    return;
+  }
+  list.forEach(function(d){
+    var i = state.excluded.indexOf(d.n);
+    var row = document.createElement('div');
+    row.className = 'row ' + (i === -1 ? 'on' : 'off');
+    row.onclick = function(){
+      if(rolling) return;
+      var k = state.excluded.indexOf(d.n);
+      if(k === -1) state.excluded.push(d.n); else state.excluded.splice(k,1);
+      row.className = 'row ' + (k === -1 ? 'off' : 'on');
+      refreshCount();
+    };
+    var box = document.createElement('span'); box.className = 'box';
+    var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = d.n;
+    var cat = document.createElement('span'); cat.className = 'cat'; cat.textContent = d.r;
+    row.appendChild(box); row.appendChild(nm); row.appendChild(cat);
+    shopListEl.appendChild(row);
+  });
+}
+
+shopHead.onclick = function(){
+  shopSection.classList.toggle('open');
+  shopHead.classList.toggle('open');
+  renderShops();
+};
+
+qEl.addEventListener('input', function(){
+  state.q = qEl.value.trim();
+  clearqEl.style.display = state.q ? 'block' : 'none';
+  renderShops();
+});
+clearqEl.onclick = function(){
+  qEl.value = ''; state.q = '';
+  clearqEl.style.display = 'none';
+  renderShops();
+};
+
+allOnEl.onclick = function(){
+  if(rolling) return;
+  state.excluded = [];
+  renderShops(); refreshCount();
+};
+allOffEl.onclick = function(){
+  if(rolling) return;
+  state.excluded = DISHES.map(function(d){ return d.n; });
+  renderShops(); refreshCount();
+};
+
+/* ================= 抽取 ================= */
+function showResult(d){
+  dishesEl.classList.remove('idle','sm');
+  if(d.n.length > 8) dishesEl.classList.add('sm');
+  dishesEl.textContent = d.n;
+  dishesEl.classList.remove('pop');
+  void dishesEl.offsetWidth;
+  dishesEl.classList.add('pop');
+  tagEl.textContent = d.r;
+  tagEl.classList.add('on');
+}
+function flash(text){
+  dishesEl.classList.remove('idle','sm','pop');
+  void dishesEl.offsetWidth;
+  dishesEl.classList.add('idle');
+  dishesEl.textContent = text;
+  tagEl.classList.remove('on');
+}
+
+function addRecord(d){
+  if(state.picked.indexOf(d.n) === -1) state.picked.unshift(d.n);
+  renderRecord();
+}
+function renderRecord(){
+  recordEl.innerHTML = '';
+  if(!state.picked.length){
+    var e = document.createElement('span');
+    e.className = 'empty';
+    e.textContent = '还没有记录';
+    recordEl.appendChild(e);
+    return;
+  }
+  state.picked.slice(0, 12).forEach(function(n){
+    var s = document.createElement('span');
+    s.className = 'rec';
+    s.textContent = n;
+    recordEl.appendChild(s);
+  });
+}
+resetEl.onclick = function(){
+  state.picked = [];
+  renderRecord(); refreshCount();
+};
+
+btn.onclick = function(){
+  if(rolling) return;
+  var pool = getPool();
+  if(!pool.length){
+    flash('这条件下没得抽了，放宽点筛选吧');
+    return;
+  }
+  var finalPick = pool[Math.floor(Math.random() * pool.length)];
+
+  rolling = true;
+  btn.disabled = true;
+  dishesEl.classList.remove('idle','pop','sm');
+  var t0 = performance.now();
+  var last = 0;
+  var DUR = 2300;
+
+  function frame(now){
+    var el = now - t0;
+    if(el >= DUR){
+      rolling = false;
+      btn.disabled = false;
+      showResult(finalPick);
+      addRecord(finalPick);
+      refreshCount();
+      if(navigator.vibrate) navigator.vibrate([18,50,22]);
+      return;
+    }
+    var prog = el / DUR;
+    var gap = 42 + 330 * Math.pow(prog, 3.2);
+    if(el - last > gap){
+      last = el;
+      var tmp = pool[Math.floor(Math.random() * pool.length)];
+      dishesEl.textContent = tmp.n;
+      if(tmp.n.length > 8) dishesEl.classList.add('sm'); else dishesEl.classList.remove('sm');
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+};
+
+/* ================= 初始化 ================= */
+refreshCount();
+renderRecord();
+renderShops();
+</script>
+</body>
+</html>
